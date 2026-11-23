@@ -61,6 +61,34 @@ bool DevLab_I2C_Interface::readBytes(uint8_t reg, uint8_t *data, size_t len) {
     return true;
 }
 
+bool DevLab_I2C_Interface::writeRaw(const uint8_t *data, size_t len) {
+    if (len > 0 && data == nullptr) {
+        return false;
+    }
+    _wire->beginTransmission(_address);
+    bool fitted = true;
+    if (len > 0) {
+        fitted = (_wire->write(data, len) == len);
+    }
+    // Always close the transaction; a NACK or a truncated payload is reported.
+    const bool acked = (_wire->endTransmission() == 0);
+    return fitted && acked;
+}
+
+bool DevLab_I2C_Interface::readRaw(uint8_t *data, size_t len) {
+    if (data == nullptr || len == 0 || len > 255) {
+        return false;
+    }
+    size_t received = _wire->requestFrom(_address, (uint8_t)len);
+    if (received < len) {
+        return false;
+    }
+    for (size_t i = 0; i < len; i++) {
+        data[i] = _wire->read();
+    }
+    return true;
+}
+
 void DevLab_I2C_Interface::setClock(uint32_t clock) {
     setClockCommon(clock);
 }

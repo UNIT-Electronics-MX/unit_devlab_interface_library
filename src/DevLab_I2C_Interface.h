@@ -48,6 +48,19 @@ public:
     bool writeBytes(uint8_t reg, const uint8_t *data, size_t len);
     bool readBytes(uint8_t reg, uint8_t *data, size_t len);
 
+    // Raw transfers, for devices that are NOT register-addressed (command
+    // protocols such as Sensirion's: N-byte command, wait, then a plain read).
+    // Nothing is added to or removed from the payload.
+    //
+    // writeRaw: START, address+W, `len` bytes, STOP. len == 0 only addresses
+    //           the device (ping). Returns false on NACK or if the platform
+    //           buffer could not hold `len` bytes.
+    // readRaw:  START, address+R, `len` bytes, STOP. No register byte and no
+    //           repeated start. `len` must be 1..255. readDummyBytes is not
+    //           applied: it only belongs to register reads.
+    bool writeRaw(const uint8_t *data, size_t len);
+    bool readRaw(uint8_t *data, size_t len);
+
     void setClock(uint32_t clock);
     void setAddress(uint8_t address);
     uint8_t address() const { return _address; }

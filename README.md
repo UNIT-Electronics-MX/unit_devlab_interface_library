@@ -96,6 +96,29 @@ works with the same driver code unchanged.
 
 ---
 
+## Raw Transfers (non-register devices)
+
+Some devices are not register-addressed but use a command protocol (for
+example Sensirion sensors: an N-byte command, a wait, then a plain read).
+`DevLab_I2C_Interface` offers two primitives that add nothing to the payload:
+
+| Method | Bus sequence |
+|---|---|
+| `writeRaw(data, len)` | START, address+W, `len` bytes, STOP (`len == 0` pings the device) |
+| `readRaw(data, len)` | START, address+R, `len` bytes (1..255), STOP. No register byte, no repeated start |
+
+```cpp
+uint8_t cmd[] = {0x36, 0x82};          // 16-bit command
+bus.writeRaw(cmd, sizeof cmd);
+delay(1);                              // execution time of the command
+uint8_t rx[9];
+bus.readRaw(rx, sizeof rx);
+```
+
+`readDummyBytes` is not applied to raw reads; it only belongs to register reads.
+
+---
+
 ## Examples
 
 | Example | Description |
