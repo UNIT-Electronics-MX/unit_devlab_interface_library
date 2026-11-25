@@ -50,11 +50,37 @@ public:
     // Use when a device may have been left mid-transaction (e.g. after a reset).
     bool beginRecovered(uint8_t sdaPin, uint8_t sclPin, uint32_t timeoutUs = 20000, bool restart = false);
 
+    // Clocks the bus free (SDA stuck low) and re-initialises Wire on the pins
+    // given to begin()/beginRecovered(). Returns false if the pins are unknown
+    // (plain begin() without pins) or the lines do not come back high.
+    bool recoverBus(uint32_t timeoutUs = 20000);
+
     bool ping(uint8_t address);
     bool writeCommand(uint8_t address, uint8_t command);
     bool transact(uint8_t address, uint8_t command, uint8_t *data, size_t len, uint16_t delayMs = 0);
     void setClock(uint32_t clock);
 
+
+private:
+    bool transactOnce(uint8_t address, uint8_t command, uint8_t *data, size_t len, uint16_t delayMs);
+
+    // After a recovery that does not bring an address back, further recoveries
+    // for that same address are skipped for kRecoverBackoffMs. Without this, a
+    // sketch that keeps polling an absent device would pay the whole recovery
+    // (about 4 ms) on every call. Only kBackoffSlots addresses are remembered;
+    // when all slots are in use the oldest one is replaced.
+    static constexpr uint8_t  kBackoffSlots     = 4;
+    static constexpr uint16_t kRecoverBackoffMs = 1000;
+    bool recoveryBlocked(uint8_t address);
+    void blockRecovery(uint8_t address);
+    void clearBlock(uint8_t address);
+
+    uint8_t  _sda = 0xFF;
+    uint8_t  _scl = 0xFF;
+    uint8_t  _lastError = 0;
+    uint8_t  _boAddr[kBackoffSlots] = {0xFF, 0xFF, 0xFF, 0xFF};   // 0xFF = free slot
+    uint32_t _boUntil[kBackoffSlots] = {0, 0, 0, 0};
+    uint8_t  _boNext = 0;
 };
 
 #endif // DEVLAB_I2C_ORCHESTRATOR_H
