@@ -36,8 +36,16 @@ void DevLab_I2C_Orchestrator::setClock(uint32_t clock) {
 }
 
 bool DevLab_I2C_Orchestrator::ping(uint8_t address) {
-    _wire->beginTransmission(address);
-    return (_wire->endTransmission() == 0);
+    #if defined(ARDUINO_ARCH_RP2040) || defined(ARDUINO_ARCH_RP2350)
+        // Address-only writes are bit-banged by this core and can leave the next
+        // transfer timing out. A one byte read uses the I2C peripheral instead.
+        const uint8_t received = _wire->requestFrom(address, (uint8_t)1);
+        while (_wire->available()) _wire->read();
+        return received == 1;
+    #else
+        _wire->beginTransmission(address);
+        return (_wire->endTransmission() == 0);
+#endif
 }
 
 bool DevLab_I2C_Orchestrator::writeCommand(uint8_t address, uint8_t command) {
